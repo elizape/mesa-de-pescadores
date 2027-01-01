@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { comunes, mazo, opciones, repartir, sumaSiete, validar } from '../src/reglas/reglas';
 import { Partida, Reloj } from '../src/reglas/partida';
 import { Carta, Config, Dificultad } from '../src/reglas/tipos';
+import { puedeReaccionar, reaccionesDeBots } from '../src/server/reacciones';
 
 const c = (tam: Carta['tam'], color: Carta['color'], cant: Carta['cant'], nac: Carta['nac']): Carta => ({ tam, color, cant, nac });
 
@@ -95,6 +96,23 @@ describe('partidas completas de bots', () => {
       }
       expect(p.fase).toBe('fin');
       expect(p.ganadores.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('reacciones', () => {
+  it('respeta los 5 segundos de espera', () => {
+    expect(puedeReaccionar(undefined, 0)).toBe(true);
+    expect(puedeReaccionar(1000, 5999)).toBe(false);
+    expect(puedeReaccionar(1000, 6000)).toBe(true);
+  });
+
+  it('solo reaccionan bots, y nunca se ríe de su propia falta', () => {
+    const mesa = [{ id: 'yo', bot: false }, { id: 'a', bot: true }, { id: 'b', bot: true }];
+    const azar = semilla(9);
+    for (let i = 0; i < 200; i++) {
+      reaccionesDeBots({ tipo: 'falta', id: 'a' }, mesa, azar).forEach((r) => expect(r.id).toBe('b'));
+      reaccionesDeBots({ tipo: 'premio', id: 'yo' }, mesa, azar).forEach((r) => expect(r.id).not.toBe('yo'));
     }
   });
 });

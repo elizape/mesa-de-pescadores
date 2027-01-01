@@ -1,5 +1,9 @@
 import type { Config } from '../reglas/tipos';
 
+export const REACCIONES = ['risa', 'malvada', 'mate', 'bobo'] as const;
+export type TipoReaccion = (typeof REACCIONES)[number];
+export const ESPERA_REACCION_MS = 5000;
+
 export interface Mensaje {
   de: string;
   color: string;

@@ -7,7 +7,8 @@ import { Server, Socket } from 'socket.io';
 import { Partida } from '../reglas/partida';
 import { mezclar } from '../reglas/reglas';
 import { COLORES_JUGADOR, Config } from '../reglas/tipos';
-import type { Mensaje, SalaVista } from './protocolo';
+import { REACCIONES, type Mensaje, type SalaVista, type TipoReaccion } from './protocolo';
+import { puedeReaccionar, reaccionesDeBots } from './reacciones';
 
 const PUERTO = Number(process.env.PORT) || 3000;
 const BOTS = ['Nemo', 'Marina', 'Ancla', 'Coral', 'Timón'];
@@ -19,6 +20,7 @@ interface Miembro {
   color: string;
   bot: boolean;
   socket: Socket | null;
+  reaccionoEn?: number;
 }
 
 interface Sala {
@@ -105,17 +107,32 @@ function agregarBot(s: Sala) {
   agregar(s, nombre, true, null);
 }
 
+/** El servidor hace cumplir la espera: la interfaz sola se puede saltear. */
+function reaccionar(s: Sala, m: Miembro, tipo: TipoReaccion) {
+  if (!s.partida || !puedeReaccionar(m.reaccionoEn, Date.now())) return;
+  m.reaccionoEn = Date.now();
+  s.miembros.forEach((x) => x.socket?.emit('reaccion', { id: m.id, tipo }));
+}
+
 function iniciar(s: Sala) {
   // Quien se desconectó antes de empezar no entra a la partida.
   s.miembros = s.miembros.filter((m) => m.bot || m.socket);
   if (s.miembros.length < 2) return;
   s.partida?.detener();
-  const partida = new Partida(
+  const partida: Partida = new Partida(
     s.miembros.map(({ id, nombre, color, bot }) => ({ id, nombre, color, bot })),
     { ...s.config },
     (e) => {
       if (e.tipo === 'timbre') s.miembros.forEach((m) => m.socket?.emit('timbre', { id: e.id, color: e.color }));
-      else difundirPartida(s);
+      else if (e.tipo === 'estado') difundirPartida(s);
+      else {
+        for (const r of reaccionesDeBots(e, s.miembros)) {
+          setTimeout(() => {
+            const bot = s.miembros.find((m) => m.id === r.id);
+            if (bot && s.partida === partida) reaccionar(s, bot, r.tipo);
+          }, r.ms);
+        }
+      }
     },
   );
   s.partida = partida;
@@ -233,6 +250,10 @@ io.on('connection', (socket) => {
     sala?.partida?.responder(yo.id, { valores: d.valores.slice(0, 4).map(txt), siete: !!d.siete });
   });
   socket.on('pagar', (destino) => { if (yo) sala?.partida?.pagar(yo.id, txt(destino)); });
+
+  socket.on('reaccion', (tipo) => {
+    if (sala && yo && REACCIONES.includes(tipo)) reaccionar(sala, yo, tipo);
+  });
 
   socket.on('chat', (texto) => {
     if (!sala || !yo || !hayChat(sala)) return;
