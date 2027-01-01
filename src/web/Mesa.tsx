@@ -3,6 +3,7 @@ import type { Vista, Valor } from '../reglas/tipos';
 import { Barco, Campana, Carta, Dorso } from './arte';
 import { habilitarSonido, sonarTimbre } from './sonido';
 import { socket } from './red';
+import { Icono, NOMBRES, useReacciones } from './Reacciones';
 
 /** Posiciones de la mesa en un lienzo virtual que luego se escala. */
 const ANCHA = {
@@ -105,6 +106,8 @@ export function Mesa({ v, anfitrion }: { v: Vista; anfitrion: boolean }) {
   const miIndice = v.jugadores.findIndex((j) => j.id === v.yo);
   const yo = v.jugadores[miIndice];
   const miTurno = v.fase === 'tiro' && v.turno === v.yo;
+  const ocupado = (v.fase === 'respuesta' || v.fase === 'pena') && v.responde === v.yo;
+  const reacciones = useReacciones(v.yo, ocupado);
   const [onda, setOnda] = useState<{ color: string; k: number } | null>(null);
 
   // Momento en que este dispositivo mostró la mesa: base del tiempo de reacción.
@@ -218,6 +221,22 @@ export function Mesa({ v, anfitrion }: { v: Vista; anfitrion: boolean }) {
             )}
         </div>
       )}
+
+      {/* Capa aparte para que los globos se vean aunque la mesa esté oscurecida. */}
+      <div className="lienzo globos" style={{ width: L.w, height: L.h, transform: `translate(-50%, -50%) scale(${escala})` }}>
+        {v.jugadores.map((j, i) => {
+          const g = reacciones.globos[j.id];
+          if (!g) return null;
+          const [x, y] = asiento((i - miIndice + n) % n, n, alta);
+          return (
+            <div key={g.k} className="globo" style={{ ...en(x, y), borderColor: j.color }}>
+              <Icono tipo={g.tipo} ancho={60} />
+              <span>{g.tipo === 'bobo' ? NOMBRES.bobo : <span className="solo-lector">{NOMBRES[g.tipo]}</span>}</span>
+            </div>
+          );
+        })}
+      </div>
+      {reacciones.boton}
 
       {v.fase === 'fin' && (
         <div className="velo">

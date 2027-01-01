@@ -1,0 +1,9 @@
+Poné acá los audios de las reacciones, con estos nombres:
+
+  risa       risa.mp3
+  malvada    malvada.mp3
+  mate       mate.mp3
+  bobo       bobo.mp3
+
+También sirven .ogg, .m4a (grabadora del celular) o .wav.
+Se reproducen como máximo 5 segundos. Después de agregarlos, reiniciá con `npm start`.

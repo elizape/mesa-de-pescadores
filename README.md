@@ -39,3 +39,8 @@ npm run check   # chequeo de tipos
 - `src/web/`: React; el arte vectorial está en `arte.tsx`.
 
 El puerto se cambia con `PORT=8080 npm start`. Las salas viven en memoria.
+
+## Reacciones
+
+El botón de la cara abre cuatro reacciones, con 5 s de espera entre una y otra.
+Los audios van en `src/web/public/sonidos/` (ver `LEEME.txt`); mientras no estén, suenan notas provisorias.

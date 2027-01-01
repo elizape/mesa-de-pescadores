@@ -31,7 +31,10 @@ export const relojReal: Reloj = {
 
 export type Evento =
   | { tipo: 'estado' }
-  | { tipo: 'timbre'; id: string; color: string };
+  | { tipo: 'timbre'; id: string; color: string }
+  | { tipo: 'premio'; id: string }
+  | { tipo: 'falta'; id: string }
+  | { tipo: 'fin'; ganadores: string[] };
 
 const VENTANA_TOQUES_MS = 150;
 const AUTO_TIRO_MS = 8000;
@@ -237,6 +240,7 @@ export class Partida {
     const canto = reclamo.valores.length ? '' : ' con «¡Siete!»';
     this.mensaje = `${j.nombre} se llevó ${pozo.length} cartas${canto}` + (extra ? ` y cobró ${extra} más` : '');
     this.turno = this.jugadores.indexOf(j);
+    this.emitir({ tipo: 'premio', id: j.id });
     this.anunciar(true);
   }
 
@@ -246,6 +250,7 @@ export class Partida {
     this.fase = 'pena';
     this.responde = j.id;
     this.mensaje = `${j.nombre} ${motivo}: paga 1 carta`;
+    this.emitir({ tipo: 'falta', id: j.id });
     if (!j.tripulacion.length && !j.pilon.length) return this.anunciar(false);
     this.plazo = { hasta: this.reloj.ahora() + PENA_MS, total: PENA_MS };
     this.luego(() => this.pagar(j.id, this.rivalAlAzar(j).id), j.bot ? 900 : PENA_MS);
@@ -289,6 +294,7 @@ export class Partida {
     this.responde = null;
     const max = Math.max(...this.jugadores.map((j) => j.tripulacion.length));
     this.ganadores = ganadores ?? this.jugadores.filter((j) => j.tripulacion.length === max).map((j) => j.id);
+    this.emitir({ tipo: 'fin', ganadores: this.ganadores });
     this.avisar();
   }
 
